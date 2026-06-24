@@ -1,0 +1,3 @@
+{"run_id": "00013e533660", "query": "Analyze the risks of using autonomous agents in research workflows", "event": "run_start"}
+{"run_id": "00013e533660", "step": 1, "agent": "single-agent-baseline", "event": "single_pass", "route_decision": null, "input_summary": "query='Analyze the risks of using autonomous agents in research wor', sources=5", "output_summary": "256 words", "latency_ms": 0.82, "input_tokens": 373, "output_tokens": 332, "cost_usd": 0.00025515, "error": null, "timestamp": "2026-06-24T13:36:22.560718+00:00"}
+{"run_id": "00013e533660", "event": "run_end", "status": "success"}

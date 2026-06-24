@@ -22,7 +22,8 @@ File gợi ý:
 - `src/multi_agent_research_lab/cli.py`
 - `src/multi_agent_research_lab/services/llm_client.py`
 
-TODO(student): thay baseline placeholder bằng một call LLM thật.
+Đã implement: `LLMClient` gọi OpenAI-compatible (hoặc mock deterministic) trong
+`services/llm_client.py`; single-agent baseline thật ở `graph/baseline.py`.
 
 ## Milestone 2: Supervisor
 
@@ -31,7 +32,8 @@ File gợi ý:
 - `src/multi_agent_research_lab/agents/supervisor.py`
 - `src/multi_agent_research_lab/graph/workflow.py`
 
-TODO(student): implement routing policy.
+Đã implement: routing policy deterministic trong `SupervisorAgent.decide` + orchestrator
+loop trong `MultiAgentWorkflow.run` (có max_iterations, timeout, retry, fallback).
 
 Gợi ý câu hỏi thiết kế:
 
@@ -49,7 +51,8 @@ File gợi ý:
 - `agents/analyst.py`
 - `agents/writer.py`
 
-TODO(student): implement từng worker.
+Đã implement: Researcher (search + notes + citations), Analyst (findings/comparison/risks/
+outline), Writer (final answer + self-check), Critic (citation-coverage review).
 
 ## Milestone 4: Trace và benchmark
 

@@ -1,0 +1,3 @@
+{"run_id": "6c10ad33d12c", "query": "Research GraphRAG state-of-the-art and write a 500-word summary", "event": "run_start"}
+{"run_id": "6c10ad33d12c", "step": 1, "agent": "single-agent-baseline", "event": "single_pass", "route_decision": null, "input_summary": "query='Research GraphRAG state-of-the-art and write a 500-word summ', sources=5", "output_summary": "213 words", "latency_ms": 9396.91, "input_tokens": 2171, "output_tokens": 276, "cost_usd": 0.00149893, "error": null, "timestamp": "2026-06-24T04:57:02.591193+00:00"}
+{"run_id": "6c10ad33d12c", "event": "run_end", "status": "success"}

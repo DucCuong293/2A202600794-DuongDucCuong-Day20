@@ -1,0 +1,3 @@
+{"run_id": "0f799bb675f5", "query": "Explain when multi-agent systems outperform single-agent systems", "event": "run_start"}
+{"run_id": "0f799bb675f5", "step": 1, "agent": "single-agent-baseline", "event": "single_pass", "route_decision": null, "input_summary": "query='Explain when multi-agent systems outperform single-agent sys', sources=5", "output_summary": "263 words", "latency_ms": 0.54, "input_tokens": 369, "output_tokens": 341, "cost_usd": 0.00025995, "error": null, "timestamp": "2026-06-24T13:36:22.558058+00:00"}
+{"run_id": "0f799bb675f5", "event": "run_end", "status": "success"}

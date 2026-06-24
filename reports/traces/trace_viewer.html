@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Agent Trace Viewer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .summary-card.success {
+            border-left-color: #10b981;
+        }
+
+        .summary-card.warning {
+            border-left-color: #f59e0b;
+        }
+
+        .summary-card label {
+            display: block;
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .summary-card .value {
+            font-size: 1.8em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            margin-bottom: 20px;
+            position: relative;
+            padding-left: 60px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .timeline-item.researcher::before {
+            background: #3b82f6;
+            content: '🔍';
+            font-size: 1.2em;
+        }
+
+        .timeline-item.analyst::before {
+            background: #8b5cf6;
+            content: '📊';
+            font-size: 1.2em;
+        }
+
+        .timeline-item.writer::before {
+            background: #ec4899;
+            content: '✍️';
+            font-size: 1.2em;
+        }
+
+        .timeline-item.supervisor::before {
+            background: #f59e0b;
+            content: '🎛️';
+            font-size: 1.2em;
+        }
+
+        .timeline-item.critic::before {
+            background: #10b981;
+            content: '✓';
+            font-size: 1.2em;
+        }
+
+        .timeline-content {
+            flex: 1;
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 3px solid #e5e7eb;
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: start;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .timeline-agent {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .timeline-event {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .timeline-latency {
+            display: inline-block;
+            background: #f3f4f6;
+            color: #666;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        .timeline-summary {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.95em;
+            line-height: 1.5;
+        }
+
+        .timeline-tokens {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .token-stat {
+            background: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            font-size: 0.9em;
+        }
+
+        .token-stat strong {
+            color: #333;
+        }
+
+        .token-stat .value {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .chart-container {
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        thead {
+            background: #f3f4f6;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        th {
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e5e7eb;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        tr:hover {
+            background: #f9fafb;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .badge.success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .metric-highlight {
+            background: #fef3c7;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            color: #92400e;
+        }
+
+        footer {
+            background: #f9fafb;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            border-top: 1px solid #e5e7eb;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .content {
+                padding: 20px;
+            }
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Multi-Agent Trace Viewer</h1>
+            <p>Interactive trace analysis for supervisor-coordinated agent workflow</p>
+        </div>
+
+        <div class="content">
+            <!-- Summary Cards -->
+            <div class="summary-grid">
+                <div class="summary-card success">
+                    <label>Status</label>
+                    <div class="value">✓ Success</div>
+                </div>
+                <div class="summary-card">
+                    <label>Total Steps</label>
+                    <div class="value" id="total-steps">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Total Latency</label>
+                    <div class="value" id="total-latency">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Total Cost</label>
+                    <div class="value" id="total-cost">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Total Tokens</label>
+                    <div class="value" id="total-tokens">-</div>
+                </div>
+                <div class="summary-card">
+                    <label>Agent Route</label>
+                    <div class="value" id="route-history">-</div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <h3>⏱️ Latency by Agent</h3>
+                    <canvas id="latencyChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>💰 Cost by Agent</h3>
+                    <canvas id="costChart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <h3>📝 Token Usage</h3>
+                    <canvas id="tokenChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Timeline Section -->
+            <div class="section">
+                <h2 class="section-title">📋 Step-by-Step Timeline</h2>
+                <div class="timeline" id="timeline"></div>
+            </div>
+
+            <!-- Detailed Table -->
+            <div class="section">
+                <h2 class="section-title">📊 Detailed Metrics Table</h2>
+                <table id="metricsTable">
+                    <thead>
+                        <tr>
+                            <th>Step</th>
+                            <th>Agent</th>
+                            <th>Event</th>
+                            <th>Input</th>
+                            <th>Output</th>
+                            <th>Latency (ms)</th>
+                            <th>Tokens (in/out)</th>
+                            <th>Cost ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <footer>
+            <p>Generated on <span id="timestamp"></span> | Lab: Multi-Agent Research System</p>
+        </footer>
+    </div>
+
+    <script>
+        let traceData = [];
+
+        // Load trace data from embedded JSON
+        const traceJson = `{"run_id": "57a2b61287fb", "query": "your_query", "event": "run_start"}
+{"run_id": "57a2b61287fb", "step": 1, "agent": "supervisor", "event": "route", "route_decision": "researcher", "input_summary": "iteration=1 research=False analysis=False answer=False", "output_summary": "no research notes yet", "latency_ms": 0.0, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:01:05.791569+00:00"}
+{"run_id": "57a2b61287fb", "step": 2, "agent": "researcher", "event": "research", "route_decision": null, "input_summary": "queries=['your_query', 'your_query best practices state of the art']", "output_summary": "5 sources, confidence=0.398", "latency_ms": 46728.3, "input_tokens": 458, "output_tokens": 183, "cost_usd": 0.00041479, "error": null, "timestamp": "2026-06-24T05:01:52.520288+00:00"}
+{"run_id": "57a2b61287fb", "step": 3, "agent": "supervisor", "event": "route", "route_decision": "analyst", "input_summary": "iteration=2 research=True analysis=False answer=False", "output_summary": "research done, analysis missing", "latency_ms": 0.0, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:01:52.527289+00:00"}
+{"run_id": "57a2b61287fb", "step": 4, "agent": "analyst", "event": "analyze", "route_decision": null, "input_summary": "research_notes=141 words", "output_summary": "4 findings, 2 risks", "latency_ms": 5225.98, "input_tokens": 248, "output_tokens": 224, "cost_usd": 0.00032328, "error": null, "timestamp": "2026-06-24T05:01:57.754216+00:00"}
+{"run_id": "57a2b61287fb", "step": 5, "agent": "supervisor", "event": "route", "route_decision": "writer", "input_summary": "iteration=3 research=True analysis=True answer=False", "output_summary": "analysis done, answer missing", "latency_ms": 0.0, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:01:57.755220+00:00"}
+{"run_id": "57a2b61287fb", "step": 6, "agent": "writer", "event": "write", "route_decision": null, "input_summary": "attempt=1, sources=5", "output_summary": "274 words, 5 citations, checks={'answers_query': True, 'uses_sources': True, 'clear_structure': True, 'mentions_limitations': True}", "latency_ms": 4266.47, "input_tokens": 880, "output_tokens": 356, "cost_usd": 0.00080044, "error": null, "timestamp": "2026-06-24T05:02:02.021935+00:00"}
+{"run_id": "57a2b61287fb", "step": 7, "agent": "supervisor", "event": "route", "route_decision": "done", "input_summary": "iteration=4 research=True analysis=True answer=True", "output_summary": "answer passed validation", "latency_ms": 0.0, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:02:02.023929+00:00"}
+{"run_id": "57a2b61287fb", "step": 8, "agent": "critic", "event": "review", "route_decision": null, "input_summary": "answer=274 words", "output_summary": "coverage=0.875, warnings=[]", "latency_ms": 0.0, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:02:02.031463+00:00"}
+{"run_id": "57a2b61287fb", "step": 9, "agent": "workflow", "event": "complete", "route_decision": null, "input_summary": "", "output_summary": "status=success, route_history=['researcher', 'analyst', 'writer', 'done']", "latency_ms": 56268.19, "input_tokens": null, "output_tokens": null, "cost_usd": null, "error": null, "timestamp": "2026-06-24T05:02:02.061223+00:00"}
+{"run_id": "57a2b61287fb", "event": "run_end", "status": "success"}`;
+
+        // Parse JSONL
+        function parseTrace(jsonlText) {
+            return jsonlText.split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
+        }
+
+        traceData = parseTrace(traceJson);
+
+        function formatLatency(ms) {
+            if (ms < 1000) return `${ms.toFixed(0)}ms`;
+            return `${(ms / 1000).toFixed(2)}s`;
+        }
+
+        function formatCost(usd) {
+            if (usd === null) return '-';
+            return `$${usd.toFixed(6)}`;
+        }
+
+        // Calculate summary stats
+        function calculateStats() {
+            let totalLatency = 0;
+            let totalCost = 0;
+            let totalTokensIn = 0;
+            let totalTokensOut = 0;
+            let routeHistory = [];
+            let stepCount = 0;
+
+            traceData.forEach(item => {
+                if (item.step) {
+                    stepCount = item.step;
+                    if (item.latency_ms) totalLatency += item.latency_ms;
+                    if (item.cost_usd) totalCost += item.cost_usd;
+                    if (item.input_tokens) totalTokensIn += item.input_tokens;
+                    if (item.output_tokens) totalTokensOut += item.output_tokens;
+                    if (item.route_decision && item.route_decision !== 'done') {
+                        routeHistory.push(item.route_decision);
+                    }
+                }
+                if (item.output_summary && item.output_summary.includes('route_history')) {
+                    const match = item.output_summary.match(/route_history=\[(.+?)\]/);
+                    if (match) routeHistory = match[1].split(', ').map(s => s.trim().replace(/'/g, ''));
+                }
+            });
+
+            document.getElementById('total-steps').textContent = stepCount;
+            document.getElementById('total-latency').textContent = formatLatency(totalLatency);
+            document.getElementById('total-cost').textContent = formatCost(totalCost);
+            document.getElementById('total-tokens').textContent = `${totalTokensIn + totalTokensOut}`;
+            document.getElementById('route-history').textContent = routeHistory.slice(0, 4).join(' → ');
+            document.getElementById('timestamp').textContent = new Date().toLocaleString();
+        }
+
+        // Build timeline
+        function buildTimeline() {
+            const timeline = document.getElementById('timeline');
+            timeline.innerHTML = '';
+
+            traceData.forEach(item => {
+                if (!item.step) return;
+
+                const div = document.createElement('div');
+                div.className = `timeline-item ${item.agent}`;
+
+                let content = `
+                    <div class="timeline-header">
+                        <span class="timeline-agent">${item.agent}</span>
+                        <span class="timeline-event">${item.event}</span>
+                `;
+                
+                if (item.route_decision) {
+                    content += `<span class="timeline-event" style="background: #10b981;">→ ${item.route_decision}</span>`;
+                }
+                
+                if (item.latency_ms > 0) {
+                    content += `<span class="timeline-latency">⏱️ ${formatLatency(item.latency_ms)}</span>`;
+                }
+                
+                content += '</div>';
+                
+                content += `<div class="timeline-summary">
+                    <strong>Input:</strong> ${item.input_summary}<br>
+                    <strong>Output:</strong> ${item.output_summary}
+                </div>`;
+
+                if (item.input_tokens || item.output_tokens) {
+                    content += `<div class="timeline-tokens">
+                        <div class="token-stat"><strong>In:</strong> <span class="value">${item.input_tokens || '-'}</span></div>
+                        <div class="token-stat"><strong>Out:</strong> <span class="value">${item.output_tokens || '-'}</span></div>
+                        <div class="token-stat"><strong>Cost:</strong> <span class="value">${formatCost(item.cost_usd)}</span></div>
+                    </div>`;
+                }
+
+                div.innerHTML = `<div class="timeline-content">${content}</div>`;
+                timeline.appendChild(div);
+            });
+        }
+
+        // Build metrics table
+        function buildTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            traceData.forEach(item => {
+                if (!item.step) return;
+
+                const row = `
+                    <tr>
+                        <td>${item.step}</td>
+                        <td><strong>${item.agent}</strong></td>
+                        <td><span class="badge success">${item.event}</span></td>
+                        <td style="font-size: 0.85em;">${item.input_summary.substring(0, 30)}...</td>
+                        <td style="font-size: 0.85em;">${item.output_summary.substring(0, 30)}...</td>
+                        <td><span class="metric-highlight">${formatLatency(item.latency_ms)}</span></td>
+                        <td>${item.input_tokens || '-'} / ${item.output_tokens || '-'}</td>
+                        <td>${formatCost(item.cost_usd)}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Build charts
+        function buildCharts() {
+            const agentStats = {};
+            
+            traceData.forEach(item => {
+                if (!item.step || !item.agent) return;
+                
+                if (!agentStats[item.agent]) {
+                    agentStats[item.agent] = { latency: 0, cost: 0, tokens: 0 };
+                }
+                
+                agentStats[item.agent].latency += item.latency_ms || 0;
+                agentStats[item.agent].cost += item.cost_usd || 0;
+                agentStats[item.agent].tokens += (item.input_tokens || 0) + (item.output_tokens || 0);
+            });
+
+            const agents = Object.keys(agentStats);
+            const latencies = agents.map(a => agentStats[a].latency);
+            const costs = agents.map(a => (agentStats[a].cost * 1000000).toFixed(0));
+            const tokens = agents.map(a => agentStats[a].tokens);
+
+            const colors = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+
+            // Latency Chart
+            new Chart(document.getElementById('latencyChart'), {
+                type: 'bar',
+                data: {
+                    labels: agents,
+                    datasets: [{
+                        label: 'Latency (ms)',
+                        data: latencies,
+                        backgroundColor: colors.slice(0, agents.length),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Cost Chart
+            new Chart(document.getElementById('costChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: agents,
+                    datasets: [{
+                        data: costs,
+                        backgroundColor: colors.slice(0, agents.length)
+                    }]
+                },
+                options: { responsive: true }
+            });
+
+            // Token Chart
+            new Chart(document.getElementById('tokenChart'), {
+                type: 'bar',
+                data: {
+                    labels: agents,
+                    datasets: [{
+                        label: 'Total Tokens',
+                        data: tokens,
+                        backgroundColor: colors.slice(0, agents.length),
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // Initialize
+        calculateStats();
+        buildTimeline();
+        buildTable();
+        buildCharts();
+    </script>
+</body>
+</html>

@@ -1,6 +1,9 @@
-# Lab 20: Multi-Agent Research System Starter
+# Lab 20: Multi-Agent Research System
 
-Starter repo cho bài lab **Multi-Agent Systems**: xây dựng hệ thống nghiên cứu gồm **Supervisor + Researcher + Analyst + Writer** và benchmark với single-agent baseline.
+**Học viên:** Dương Đức Cường
+**MSSV:** 2A202600794
+
+Bài lab **Multi-Agent Systems**: xây dựng hệ thống nghiên cứu gồm **Supervisor + Researcher + Analyst + Writer** và benchmark với single-agent baseline.
 
 > Mục tiêu của repo này là cung cấp **production-grade skeleton** để học viên phát triển code cá nhân. Các phần logic quan trọng được để ở dạng `TODO` để học viên tự triển khai.
 
@@ -59,19 +62,25 @@ Trace + Benchmark Report
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
-pip install -e "[dev]"
+pip install -e ".[dev]"          # core + dev tools, runs fully offline via the mock provider
+# pip install -e ".[dev,llm]"    # add openai/langgraph extras for real-provider runs
 cp .env.example .env
 ```
 
-### 2. Cấu hình API keys
+> **Chạy được không cần secret.** Nếu thiếu `OPENAI_API_KEY`, LLM client tự fallback sang
+> mock deterministic; nếu thiếu `TAVILY_API_KEY`, search dùng local knowledge base. Điền key
+> vào `.env` để chuyển sang provider thật — không cần sửa code.
 
-Mở `.env` và điền key cần thiết.
+### 2. Cấu hình API keys (tùy chọn)
+
+Mở `.env` và điền key nếu muốn dùng provider thật.
 
 ```bash
-OPENAI_API_KEY=...
+OPENAI_API_KEY=...      # bỏ trống = dùng mock
+OPENAI_MODEL=gpt-4o-mini
 # optional
 LANGSMITH_API_KEY=...
-TAVILY_API_KEY=...
+TAVILY_API_KEY=...      # bỏ trống = dùng local knowledge base
 ```
 
 ### 3. Chạy smoke test
@@ -81,23 +90,43 @@ make test
 python -m multi_agent_research_lab.cli --help
 ```
 
-### 4. Chạy baseline skeleton
+### 4. Chạy single-agent baseline
 
 ```bash
 python -m multi_agent_research_lab.cli baseline \
   --query "Research GraphRAG state-of-the-art and write a 500-word summary"
 ```
 
-Lệnh này chỉ chạy khung baseline tối giản. Học viên cần tự triển khai logic LLM thực tế trong `src/multi_agent_research_lab/services/llm_client.py`.
+In ra final answer + bảng tóm tắt (status, route, tokens, cost, latency) và đường dẫn trace.
 
-### 5. Chạy multi-agent skeleton
+### 5. Chạy multi-agent workflow
 
 ```bash
 python -m multi_agent_research_lab.cli multi-agent \
   --query "Research GraphRAG state-of-the-art and write a 500-word summary"
 ```
 
-Mặc định lệnh sẽ báo các `TODO` cần làm. Đây là chủ đích của starter repo.
+Supervisor điều phối Researcher → Analyst → Writer (+ Critic), có validation/retry/fallback.
+
+### 6. Chạy benchmark single-agent vs multi-agent
+
+```bash
+python -m multi_agent_research_lab.cli benchmark
+```
+
+Tạo `reports/benchmark_report.md` và các trace JSONL trong `reports/traces/`.
+
+## Trạng thái implement (đã hoàn thành)
+
+Tất cả `TODO(student)` quan trọng trong code đã được triển khai:
+
+- `services/llm_client.py` — OpenAI-compatible client + retry/timeout + token/cost + **mock fallback**.
+- `services/search_client.py` — Tavily hoặc **local knowledge base** với keyword scoring.
+- `core/state.py`, `core/schemas.py` — shared `ResearchState` + Pydantic schema cho mọi I/O.
+- `agents/{supervisor,researcher,analyst,writer,critic}.py` — role rõ ràng, không overlap.
+- `graph/workflow.py` + `graph/baseline.py` — orchestrator supervisor-loop + single-agent baseline.
+- `observability/tracing.py` — `Tracer` ghi JSONL per-step + console log.
+- `evaluation/benchmark.py` + `report.py` — metric latency/cost/quality/citation/failure + report.
 
 ## Milestones trong 2 giờ lab
 
@@ -120,23 +149,22 @@ Mặc định lệnh sẽ báo các `TODO` cần làm. Đây là chủ đích c�
 - Không để agent chạy vô hạn: dùng `max_iterations`, `timeout_seconds`.
 - Có benchmark report thay vì chỉ demo output đẹp.
 
-## TODO chính cho học viên
+## Mapping yêu cầu → implementation
 
-Tìm trong code các marker:
+Các `TODO(student)` trong code đã được giải quyết (chỉ còn placeholder hướng dẫn trong `docs/`):
+
+1. LLM client → `services/llm_client.py` (`LLMClient`, mock fallback).
+2. Search client / mock source → `services/search_client.py` (`SearchClient`, `KNOWLEDGE_BASE`).
+3. Routing decision → `agents/supervisor.py` (`SupervisorAgent.decide`).
+4. Worker agents → `agents/{researcher,analyst,writer,critic}.py`.
+5. Workflow orchestrator → `graph/workflow.py` (`MultiAgentWorkflow`) + baseline `graph/baseline.py`.
+6. Tracing → `observability/tracing.py` (`Tracer`, JSONL); hook LangSmith/Langfuse qua `trace_span`.
+7. Benchmark report → `evaluation/benchmark.py` + `evaluation/report.py`.
 
 ```bash
-grep -R "TODO(student)" -n src tests docs
+# tests + quality gates
+make test && make lint && make typecheck
 ```
-
-Các phần học viên cần tự làm:
-
-1. Implement LLM client.
-2. Implement web/search client hoặc mock search source.
-3. Implement routing decision trong Supervisor.
-4. Implement từng worker agent.
-5. Build LangGraph workflow.
-6. Thêm tracing provider thật: LangSmith, Langfuse hoặc OpenTelemetry.
-7. Viết benchmark report.
 
 ## Deliverables
 

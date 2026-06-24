@@ -1,0 +1,3 @@
+{"run_id": "115d558adeba", "query": "Summarize best practices for tracing and evaluating LLM agents", "event": "run_start"}
+{"run_id": "115d558adeba", "step": 1, "agent": "single-agent-baseline", "event": "single_pass", "route_decision": null, "input_summary": "query='Summarize best practices for tracing and evaluating LLM agen', sources=5", "output_summary": "224 words", "latency_ms": 6921.8, "input_tokens": 1258, "output_tokens": 291, "cost_usd": 0.00097211, "error": null, "timestamp": "2026-06-24T04:57:27.773956+00:00"}
+{"run_id": "115d558adeba", "event": "run_end", "status": "success"}
